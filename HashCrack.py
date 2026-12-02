@@ -1,34 +1,39 @@
+"""Brute-force hash cracker (learning project).
+
+Shows why short passwords stored as fast, unsalted hashes fail.
+Use only on hashes you created yourself or are authorized to test.
+"""
+import argparse
 import hashlib
 import itertools
 import string
 
-def crack_hash(hash_to_crack, algorithm='md5'):
-    """Brute force password by trying all combinations of letters and numbers."""
-    charset = string.ascii_lowercase + string.digits
-    
-    for length in range(1, 5): 
+ALGORITHMS = ("md5", "sha1", "sha256")
+CHARSET = string.ascii_lowercase + string.digits
+
+
+def crack_hash(hash_to_crack, algorithm="md5", max_length=4, charset=CHARSET):
+    """Try every charset combination up to max_length. Return the match or None."""
+    if algorithm not in ALGORITHMS:
+        raise ValueError(f"algorithm must be one of {ALGORITHMS}")
+    target = hash_to_crack.strip().lower()
+    for length in range(1, max_length + 1):
         for candidate in itertools.product(charset, repeat=length):
-            password = ''.join(candidate)
-
-            if algorithm == 'md5':
-                hashed = hashlib.md5(password.encode()).hexdigest()
-            elif algorithm == 'sha256':
-                hashed = hashlib.sha256(password.encode()).hexdigest()
-            else:
-                print("Unknown algorithm.")
-                return None
-
-            if hashed == hash_to_crack:
+            password = "".join(candidate)
+            if hashlib.new(algorithm, password.encode()).hexdigest() == target:
                 return password
-    
     return None
 
-if __name__ == "__main__":
-    hash_to_crack = input("Enter hash to crack: ")
-    algorithm = input("Enter algorithm (md5 or sha256): ")
-    password = crack_hash(hash_to_crack, algorithm)
 
-    if password:
-        print(f"[+] Password found: {password}")
-    else:
-        print("[-] Password not found.")
+def main():
+    p = argparse.ArgumentParser(description="Brute-force a hash you are authorized to test.")
+    p.add_argument("hash", help="hex digest to crack")
+    p.add_argument("-a", "--algorithm", choices=ALGORITHMS, default="md5")
+    p.add_argument("-l", "--max-length", type=int, default=4, help="longest password to try (default 4)")
+    a = p.parse_args()
+    password = crack_hash(a.hash, a.algorithm, a.max_length)
+    print(f"[+] Password found: {password}" if password else "[-] Password not found.")
+
+
+if __name__ == "__main__":
+    main()
